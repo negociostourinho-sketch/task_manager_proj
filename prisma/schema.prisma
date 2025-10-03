@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id @default(cuid())
+  name        String
+  email       String    @unique
+  password    String
+  cpf         String?   @unique
+  birthDate   DateTime?
+  phone       String?
+  role        UserRole  @default(OPERATOR)
+  tasks       Task[]
+  timeEntries TimeEntry[]
+  messages    Message[] @relation("UserMessages")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum UserRole {
+  ADMIN
+  OPERATOR
+}
+
+model Project {
+  id            String     @id @default(cuid())
+  type          ProjectType
+  name          String
+  description   String?
+  startDate     DateTime?  @default(now())
+  dueDate       DateTime?
+  value         Float?
+  cnpj          String?    @unique
+  corporateName String?
+  address       String?
+  email         String?
+  phone         String?
+  responsible   String?
+  tasks         Task[]
+  checklists    Checklist[]
+  messages      Message[]  @relation("ProjectMessages")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+enum ProjectType {
+  PROJECT
+  COMPANY
+}
+
+model Task {
+  id           String     @id @default(cuid())
+  title        String
+  description  String?
+  status       TaskStatus @default(PENDING)
+  dueDate      DateTime?
+  projectId    String
+  project      Project    @relation(fields: [projectId], references: [id])
+  assignedTo   User?      @relation(fields: [assignedToId], references: [id])
+  assignedToId String?
+  timeEntries  TimeEntry[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+enum TaskStatus {
+  PENDING
+  COMPLETED
+  OVERDUE
+}
+
+model Checklist {
+  id          String     @id @default(cuid())
+  title       String
+  description String?
+  status      ChecklistStatus @default(PENDING)
+  dueDate     DateTime?
+  projectId   String
+  project     Project    @relation(fields: [projectId], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+enum ChecklistStatus {
+  PENDING
+  COMPLETED
+  OVERDUE
+}
+
+model TimeEntry {
+  id        String   @id @default(cuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  startTime DateTime @default(now())
+  endTime   DateTime?
+  duration  Int?
+  approved  Boolean  @default(false)
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  subject   String?
+  body      String
+  senderId  String
+  sender    User     @relation("UserMessages", fields: [senderId], references: [id])
+  projectId String?
+  project   Project? @relation("ProjectMessages", fields: [projectId], references: [id])
+  createdAt DateTime @default(now())
+  attachments Attachment[]
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  url        String
+  name       String
+  accessType String   @default("public")
+  message    Message? @relation(fields: [messageId], references: [id])
+  messageId  String?
+}
